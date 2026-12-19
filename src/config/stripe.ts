@@ -26,42 +26,24 @@ const BASE_METHODS: readonly AllowedPaymentMethod[] = [
  * Stripe API 2026-12-16 removed the static `payment_method_types` allowlist:
  * Checkout now computes the eligible set from Dashboard settings (dynamic
  * payment methods) and `allowed_payment_method_types` merely *filters* it.
- * Two consequences shape this helper:
  *
- * 1. It is a set, not an ordered preference. Display order is owned by the
- *    Dashboard, so the caller's `preferredMethod` can no longer promote BNPL
- *    to the top — requesting Afterpay/Klarna from the cart filters to those
- *    methods so Checkout lands on them.
- * 2. A method that is filtered in but not activated in the Dashboard is simply
- *    not offered, instead of failing the session creation.
+ * The cart's intent (`preferredMethod`) deliberately does **not** narrow this
+ * filter. Under the old static list, BNPL intent reordered the list but still
+ * offered every method; a filter has no order, so narrowing would silently
+ * remove card/Link (and Zip, which the cart's "afterpay / zip" button
+ * promises) from the hosted page. Intent therefore maps to Dashboard display
+ * order only — see the notes on the cart button. This keeps the offered set
+ * identical to the pre-migration behaviour.
  *
  * Feature flags still gate the optional methods (PayPal, Zip), so disabling
  * one in env removes it from the filter immediately.
  */
 export function getAllowedPaymentMethods(options: {
-  /** Cart intent: 'zip' | 'afterpay' | 'bnpl' | 'klarna' | anything else. */
-  preferredMethod?: string;
   enableZip: boolean;
   enablePaypal: boolean;
 }): AllowedPaymentMethod[] {
-  const { preferredMethod, enableZip, enablePaypal } = options;
-  const wantsBnpl =
-    preferredMethod === 'zip' ||
-    preferredMethod === 'afterpay' ||
-    preferredMethod === 'bnpl' ||
-    preferredMethod === 'klarna';
-
-  const methods: AllowedPaymentMethod[] = wantsBnpl
-    ? ['afterpay_clearpay', 'klarna']
-    : [...BASE_METHODS];
-
-  if (wantsBnpl && preferredMethod === 'zip' && enableZip) {
-    methods.push('zip');
-  }
-  if (!wantsBnpl) {
-    if (enableZip) methods.push('zip');
-    if (enablePaypal) methods.push('paypal');
-  }
-
+  const methods: AllowedPaymentMethod[] = [...BASE_METHODS];
+  if (options.enableZip) methods.push('zip');
+  if (options.enablePaypal) methods.push('paypal');
   return [...new Set(methods)];
 }

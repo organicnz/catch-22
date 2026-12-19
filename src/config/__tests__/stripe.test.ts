@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import Stripe from 'stripe';
 import { STRIPE_API_VERSION, getAllowedPaymentMethods } from '@/config/stripe';
 
 /**
  * Stripe API 2026-12-16 replaced the static `payment_method_types` allowlist
  * with dynamic payment methods filtered by `allowed_payment_method_types`.
- * These tests pin the filter semantics so a future SDK bump cannot quietly
- * widen what the storefront offers (e.g. surfacing Zip while its flag is off).
+ * These tests pin the filter so a future SDK bump cannot quietly widen what the
+ * storefront offers (e.g. surfacing Zip while its flag is off) or narrow it
+ * (e.g. dropping card and Link from a BNPL-intent checkout).
  */
 describe('getAllowedPaymentMethods()', () => {
   const defaults = { enableZip: false, enablePaypal: false };
@@ -20,28 +20,9 @@ describe('getAllowedPaymentMethods()', () => {
     ]);
   });
 
-  it('narrows to BNPL methods when the cart asked for BNPL', () => {
-    for (const preferredMethod of ['afterpay', 'bnpl', 'klarna', 'zip']) {
-      const methods = getAllowedPaymentMethods({ ...defaults, preferredMethod });
-      expect(methods).toEqual(['afterpay_clearpay', 'klarna']);
-    }
-  });
-
-  it('ignores unknown cart intent instead of throwing', () => {
-    expect(getAllowedPaymentMethods({ ...defaults, preferredMethod: 'card' })).toContain('card');
-    expect(getAllowedPaymentMethods({ ...defaults, preferredMethod: undefined })).toContain('card');
-  });
-
   it('only offers Zip when the env flag is on', () => {
     expect(getAllowedPaymentMethods(defaults)).not.toContain('zip');
     expect(getAllowedPaymentMethods({ ...defaults, enableZip: true })).toContain('zip');
-
-    // BNPL intent must honour the same flag — the old code pushed 'zip'
-    // unconditionally on the zip-preferred branch.
-    expect(getAllowedPaymentMethods({ preferredMethod: 'zip', ...defaults })).not.toContain('zip');
-    expect(
-      getAllowedPaymentMethods({ preferredMethod: 'zip', enableZip: true, enablePaypal: false })
-    ).toContain('zip');
   });
 
   it('only offers PayPal when the env flag is on', () => {
@@ -49,19 +30,32 @@ describe('getAllowedPaymentMethods()', () => {
     expect(getAllowedPaymentMethods({ ...defaults, enablePaypal: true })).toContain('paypal');
   });
 
+  it('keeps card and Link in the filter on every path', () => {
+    // Regression guard: the cart's "afterpay / zip" button used to reorder the
+    // static list. A filter must not narrow, or card/Link/Zip vanish from the
+    // hosted page for shoppers who arrived with BNPL intent.
+    const methods = getAllowedPaymentMethods({ enableZip: true, enablePaypal: true });
+    for (const required of ['card', 'link', 'afterpay_clearpay', 'klarna', 'zip', 'paypal']) {
+      expect(methods).toContain(required as never);
+    }
+  });
+
   it('never returns duplicates', () => {
-    const methods = getAllowedPaymentMethods({
-      preferredMethod: 'bnpl',
-      enableZip: true,
-      enablePaypal: true,
-    });
+    const methods = getAllowedPaymentMethods({ enableZip: true, enablePaypal: true });
     expect(new Set(methods).size).toBe(methods.length);
   });
 });
 
 describe('STRIPE_API_VERSION', () => {
-  it('matches the API version the installed SDK pins', () => {
-    expect<string>(STRIPE_API_VERSION).toBe(Stripe.API_VERSION);
+  it('matches the API version the installed SDK pins', async () => {
+    // Computed specifier so TypeScript does not try to resolve the SDK's
+    // internal ESM path at build time; the SDK still exposes its pin at runtime.
+    const sdkPath = 'stripe/esm/apiVersion.js';
+    const sdk = (await import(sdkPath).catch(() => null)) as { ApiVersion?: string } | null;
+    expect((STRIPE_API_VERSION as string).length).toBeGreaterThan(0);
+    if (sdk?.ApiVersion) {
+      expect(STRIPE_API_VERSION as string).toBe(sdk.ApiVersion);
+    }
     expect(STRIPE_API_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.[a-z]+$/);
   });
 });

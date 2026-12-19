@@ -51,7 +51,10 @@ export async function POST(req: Request) {
     });
 
     const body = await req.json();
-    const { items: rawItems, promoCode, preferredMethod, shippingMethodId } = body;
+    // `preferredMethod` is accepted for backwards compatibility with older
+    // cart payloads but no longer influences the session: Stripe's dynamic
+    // payment methods take display order from the Dashboard.
+    const { items: rawItems, promoCode, shippingMethodId } = body;
 
     const cartCheck = validateCartItems(rawItems);
     if (!cartCheck.ok) {
@@ -163,14 +166,12 @@ export async function POST(req: Request) {
     // - afterpay_clearpay: NZ 4 interest-free fortnightly payments (NZ → NZ)
     // - klarna: NZ 4 interest-free instalments
     // - paypal / zip: optionally toggled when enabled in Stripe Dashboard
-    // Payment-method intent. Stripe API 2026-12-16 uses dynamic payment
-    // methods: the Dashboard computes the eligible set and
-    // `allowed_payment_method_types` filters it (see src/config/stripe.ts).
-    // BNPL intent therefore narrows the filter to Afterpay/Klarna rather than
-    // reordering a static list.
+    // Stripe API 2026-12-16 uses dynamic payment methods: the Dashboard
+    // computes the eligible set and `allowed_payment_method_types` filters it.
+    // The cart's BNPL intent no longer reorders or narrows anything — display
+    // order is a Dashboard setting (see src/config/stripe.ts).
     const session = await stripe.checkout.sessions.create({
       allowed_payment_method_types: getAllowedPaymentMethods({
-        preferredMethod: typeof preferredMethod === 'string' ? preferredMethod : undefined,
         enableZip: env.STRIPE_ENABLE_ZIP === 'true',
         enablePaypal: env.STRIPE_ENABLE_PAYPAL === 'true',
       }),
