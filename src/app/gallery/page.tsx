@@ -197,6 +197,7 @@ export default function GalleryPage() {
                 src={snap.url.startsWith('/') ? snap.url : getStorageUrl(snap.url)}
                 alt={snap.caption}
                 fill
+                sizes="(max-width: 768px) 50vw, 33vw"
                 className="object-cover transition-transform duration-1000 group-hover:scale-110 opacity-80 group-hover:opacity-100"
               />
 
@@ -293,6 +294,7 @@ export default function GalleryPage() {
                   }
                   alt={selectedImage.caption}
                   fill
+                  sizes="(max-width: 768px) 50vw, 33vw"
                   className="object-contain transition-opacity duration-500"
                 />
                 <button
