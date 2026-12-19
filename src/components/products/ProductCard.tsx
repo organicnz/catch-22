@@ -67,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="relative h-48 xs:h-60 sm:h-64 overflow-hidden bg-slate-50 block">
         <Link
           href={`/products/${product.slug}`}
-          className="block w-full h-full"
+          className="relative block w-full h-full"
           tabIndex={-1}
           aria-hidden="true"
         >

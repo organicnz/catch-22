@@ -97,6 +97,14 @@ const nextConfig: NextConfig = {
     ],
   },
   turbopack: {},
+  experimental: {
+    // Next.js otherwise writes "upgrade reminder" instructions into AGENTS.md on
+    // every dev/build run (its default is 'security'). Committed agent guidance
+    // must not carry instructions injected by a tool that could later tell an
+    // agent to change dependencies outside the user's scope — security upgrades
+    // are tracked explicitly via Dependabot and AGENTS.md itself.
+    agentUpgrade: false,
+  },
 };
 
 export default nextConfig;
