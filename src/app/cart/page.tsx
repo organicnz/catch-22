@@ -220,6 +220,7 @@ export default function CartPage() {
                           src={getStorageUrl(item.image_url)}
                           alt={item.name}
                           fill
+                          sizes="(max-width: 640px) 96px, 128px"
                           className="object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       ) : (
