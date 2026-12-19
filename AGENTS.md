@@ -68,7 +68,10 @@ Update with `bunx skills update`; restore with `bunx skills experimental_install
 
 ## ⏸ Deferred Upgrades
 
-- **TypeScript 7**: BLOCKED — Next.js 16.3 loads TS via the JS compiler API (`lib/typescript.js`), removed in TS 7.0; support lands ~TS 7.1 (see vercel/next.js#95633). Stay on TS 5.9 until then. tsconfig is already TS7-shaped (`moduleResolution: bundler`).
+- **TypeScript 7**: runtime is `tsrs@7.1.0` (TS 7 native typechecker) and tsconfig is TS7-shaped
+  (`moduleResolution: bundler`). Next.js still loads the _JS_ compiler API for its own build-time
+  check (`lib/typescript.js`, removed in TS 7.0), so the `typescript` package stays on 5.9 until
+  Next.js ships native-TS builds (vercel/next.js#95633). Revisit when that lands.
 - **TypeScript 6**: bridge release only (deprecations); no value while blocked on 7.
 - Revisit after the Next.js 16.3.x line announces native-TS builds.
 
@@ -162,3 +165,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

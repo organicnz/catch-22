@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { getStripeShippingOptions } from '@/config/shipping';
+import { STRIPE_API_VERSION, getAllowedPaymentMethods } from '@/config/stripe';
 import { roundMoney } from '@/lib/bank-transfer-order';
 import { validateCartItems, validatePromoCode } from '@/lib/checkout-validation';
 import { env } from '@/lib/env';
@@ -9,8 +10,6 @@ import { resolvePromoCode } from '@/lib/promo';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 import { getOrCreateStripeCoupon } from '@/lib/stripe-coupons';
 import { createAdminClient, createServerClient } from '@/lib/supabase-server';
-
-const STRIPE_API_VERSION = '2026-08-26.dahlia' as const;
 
 /**
  * Success/cancel redirects must be absolute HTTPS URLs or the Stripe SDK
@@ -164,38 +163,17 @@ export async function POST(req: Request) {
     // - afterpay_clearpay: NZ 4 interest-free fortnightly payments (NZ → NZ)
     // - klarna: NZ 4 interest-free instalments
     // - paypal / zip: optionally toggled when enabled in Stripe Dashboard
-    // Reorder payment methods based on customer intent:
-    // When the customer explicitly clicks Afterpay & Klarna, place BNPL methods
-    // first so Stripe's hosted UI pre-focuses Afterpay.
-    const isZipPreferred = preferredMethod === 'zip';
-    const isBnplPreferred =
-      isZipPreferred ||
-      preferredMethod === 'afterpay' ||
-      preferredMethod === 'bnpl' ||
-      preferredMethod === 'klarna';
-
-    const paymentMethodTypes: Stripe.Checkout.SessionCreateParams.PaymentMethodType[] = [];
-
-    if (isZipPreferred && env.STRIPE_ENABLE_ZIP === 'true') {
-      paymentMethodTypes.push('zip', 'afterpay_clearpay', 'klarna', 'card', 'link');
-    } else if (isBnplPreferred) {
-      paymentMethodTypes.push('afterpay_clearpay', 'klarna', 'card', 'link');
-      if (env.STRIPE_ENABLE_ZIP === 'true') {
-        paymentMethodTypes.splice(2, 0, 'zip');
-      }
-    } else {
-      paymentMethodTypes.push('card', 'link', 'afterpay_clearpay', 'klarna');
-      if (env.STRIPE_ENABLE_ZIP === 'true') {
-        paymentMethodTypes.push('zip');
-      }
-    }
-
-    if (env.STRIPE_ENABLE_PAYPAL === 'true') {
-      paymentMethodTypes.push('paypal');
-    }
-
+    // Payment-method intent. Stripe API 2026-12-16 uses dynamic payment
+    // methods: the Dashboard computes the eligible set and
+    // `allowed_payment_method_types` filters it (see src/config/stripe.ts).
+    // BNPL intent therefore narrows the filter to Afterpay/Klarna rather than
+    // reordering a static list.
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: paymentMethodTypes,
+      allowed_payment_method_types: getAllowedPaymentMethods({
+        preferredMethod: typeof preferredMethod === 'string' ? preferredMethod : undefined,
+        enableZip: env.STRIPE_ENABLE_ZIP === 'true',
+        enablePaypal: env.STRIPE_ENABLE_PAYPAL === 'true',
+      }),
       line_items: lineItems,
       mode: 'payment',
       currency: 'nzd',

@@ -2,6 +2,7 @@ import { CheckCircle2, Clock3, MapPin, Package, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Stripe from 'stripe';
+import { STRIPE_API_VERSION } from '@/config/stripe';
 import { ClearCartOnMount } from '@/components/checkout/ClearCartOnMount';
 import { PrintButton } from '@/components/checkout/PrintButton';
 import { SHIPPING_RATES } from '@/config/shipping';
@@ -18,8 +19,6 @@ export const metadata: Metadata = {
 
 // Request-time receipt lookup — nothing here is prerenderable.
 export const instant = false;
-
-const STRIPE_API_VERSION = '2026-08-26.dahlia' as const;
 
 type OrderSummary = {
   id: number;
