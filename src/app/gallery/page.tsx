@@ -197,6 +197,13 @@ export default function GalleryPage() {
                 src={snap.url.startsWith('/') ? snap.url : getStorageUrl(snap.url)}
                 alt={snap.caption}
                 fill
+                // These are 4:5 portrait cards fed landscape photography, so object-cover
+                // needs rectH * sourceAspect — measured at ~2.4x the card width to be
+                // pixel-sharp. Declaring that would download ~2.4x the bytes for every
+                // card on the gallery, which is a cost decision rather than a hint bug;
+                // the cheaper fix is a design one (a 4:3 card fits these photos with no
+                // crop at all). Until that call is made, describe the layout width.
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover transition-transform duration-1000 group-hover:scale-110 opacity-80 group-hover:opacity-100"
               />
 
@@ -293,6 +300,7 @@ export default function GalleryPage() {
                   }
                   alt={selectedImage.caption}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 864px"
                   className="object-contain transition-opacity duration-500"
                 />
                 <button

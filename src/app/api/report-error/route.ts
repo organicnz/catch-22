@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/env';
-import { errorFingerprint, errorReportSchema } from '@/lib/error-report';
+import { errorFingerprint, errorReportSchema } from '@/lib/error-report.server';
 import { clientKey, rateLimit } from '@/lib/rate-limit';
 
 /**
