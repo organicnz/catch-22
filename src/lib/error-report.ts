@@ -1,13 +1,15 @@
-import { createHash } from 'node:crypto';
-import { z } from 'zod';
-
 /**
- * Client error telemetry - shared between the browser error boundaries and
- * the /api/report-error route. Pure and dependency-free so it stays
- * unit-testable without a Next.js runtime.
+ * Client error telemetry — the browser-safe half.
  *
- * Bounds are enforced here (not only in the DB) so oversized junk is rejected
- * before it ever reaches Postgres or burns rate-limiter accounting.
+ * `errorFingerprint` (SHA-256 grouping key) and the zod validation schema live
+ * in `error-report.server.ts`. They used to share this module, which meant the
+ * error boundaries (`app/error.tsx`, `app/global-error.tsx`) — client
+ * components, rendered on every route — pulled `node:crypto` and `zod` into the
+ * browser bundle: ~400 KB of polyfill in the root layout graph.
+ *
+ * This module must stay free of `node:*` imports and of zod. The bounds here
+ * mirror the server schema so junk is rejected before it leaves the browser,
+ * but they are plain checks, not a parser.
  */
 
 export const ERROR_MESSAGE_MAX = 500;
@@ -16,30 +18,29 @@ export const ERROR_COMPONENT_STACK_MAX = 1000;
 export const ERROR_DIGEST_MAX = 64;
 export const ERROR_PATH_MAX = 300;
 
-export const errorReportSchema = z.object({
-  message: z.string().trim().min(1).max(ERROR_MESSAGE_MAX),
-  stack: z.string().max(ERROR_STACK_MAX).optional(),
-  componentStack: z.string().max(ERROR_COMPONENT_STACK_MAX).optional(),
-  digest: z.string().max(ERROR_DIGEST_MAX).optional(),
-  path: z.string().max(ERROR_PATH_MAX).optional(),
-});
+export type ErrorReportInput = {
+  message: string;
+  stack?: string;
+  componentStack?: string;
+  digest?: string;
+  path?: string;
+};
 
-export type ErrorReportInput = z.infer<typeof errorReportSchema>;
+/** Optional fields are valid when absent; when present they must fit the bound. */
+function withinBounds(value: unknown, max: number): boolean {
+  return value === undefined || (typeof value === 'string' && value.length <= max);
+}
 
-/**
- * Groups identical crashes into one triage family: SHA-256 of the message
- * plus the first stack frame (the throw site), hex-truncated to 32 chars.
- * Server-side only: a client-supplied fingerprint would let a
- * bot poison the grouping key with garbage.
- */
-export function errorFingerprint(message: string, stack?: string): string {
-  // Prefer the first real frame: V8 prefixes stacks with an "Error: msg"
-  // header that just duplicates the message, while V8 frames look like
-  // "    at fn (file)" and JSC/SpiderMonkey frames like "fn@file".
-  const lines = stack?.split('\n').filter((line) => line.trim().length > 0) ?? [];
-  const topFrame =
-    lines.find((line) => /^\s*at\s/.test(line) || line.includes('@')) ?? lines[0] ?? '';
-  return createHash('sha256').update(`${message}\n${topFrame}`).digest('hex').slice(0, 32);
+function isValidReport(report: ErrorReportInput): boolean {
+  return (
+    typeof report.message === 'string' &&
+    report.message.length > 0 &&
+    report.message.length <= ERROR_MESSAGE_MAX &&
+    withinBounds(report.stack, ERROR_STACK_MAX) &&
+    withinBounds(report.componentStack, ERROR_COMPONENT_STACK_MAX) &&
+    withinBounds(report.digest, ERROR_DIGEST_MAX) &&
+    withinBounds(report.path, ERROR_PATH_MAX)
+  );
 }
 
 /**
@@ -51,18 +52,22 @@ export function reportClientError(error: unknown, extras: Partial<ErrorReportInp
   try {
     const message =
       error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error';
-    const payload = {
-      message,
+
+    const payload: ErrorReportInput = {
+      // The server schema trims the message; mirror that here so the bounds
+      // check matches what would have been accepted.
+      message: message.trim(),
       stack: error instanceof Error ? error.stack : undefined,
       path: typeof window !== 'undefined' ? window.location.pathname : undefined,
       ...extras,
     };
-    const parsed = errorReportSchema.safeParse(payload);
-    if (!parsed.success) return;
+
+    if (!isValidReport(payload)) return;
+
     void fetch('/api/report-error', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(parsed.data),
+      body: JSON.stringify(payload),
       keepalive: true,
     }).catch(() => {});
   } catch {

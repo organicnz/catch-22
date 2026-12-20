@@ -25,7 +25,7 @@ import { SHIPPING_RATES } from '@/config/shipping';
 import { previewPromoCodeAction } from '@/lib/actions/promo';
 import { MAX_ITEM_QUANTITY, useCartStore } from '@/lib/store/cart';
 import { getStorageUrl } from '@/lib/storage-url';
-import { env } from '@/lib/env';
+import { publicEnv } from '@/lib/env-public';
 
 /** No-op store subscription: hydration state never changes after mount. */
 const emptySubscribe = () => () => {};
@@ -216,11 +216,14 @@ export default function CartPage() {
                   <div className="flex-shrink-0">
                     <div className="w-24 h-24 sm:w-36 sm:h-36 bg-slate-50 rounded-2xl border border-slate-100 relative overflow-hidden shadow-sm transition-shadow group-hover:shadow-md">
                       {item.image_url ? (
+                        // Square 96/144px slot, but the source is wide (925x399): object-cover
+                        // needs rectH x aspect, ~2.3x the slot. Measured 124px short at 96px
+                        // (audit:images), so the hint carries the crop factor.
                         <Image
                           src={getStorageUrl(item.image_url)}
                           alt={item.name}
                           fill
-                          sizes="(max-width: 639px) 96px, 144px"
+                          sizes="(max-width: 639px) 224px, 336px"
                           className="object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       ) : (
@@ -455,7 +458,7 @@ export default function CartPage() {
                 postcode={postcode}
                 onCheckoutStripe={handleCheckout}
                 onCheckoutPayPal={handleCheckoutPayPal}
-                isPayPalAvailable={env.NEXT_PUBLIC_PAYPAL_ENABLED === 'true'}
+                isPayPalAvailable={publicEnv.NEXT_PUBLIC_PAYPAL_ENABLED === 'true'}
                 isLoading={isLoading}
               />
 

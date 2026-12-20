@@ -60,7 +60,9 @@ const ROUTES = [...PAGES, { path: PRODUCT_SENTINEL, name: '/products/[slug]' }];
 for (const { path, name } of ROUTES) {
   test(`a11y: ${name ?? path} has no serious axe violations`, async ({ page }) => {
     const target = path === PRODUCT_SENTINEL ? productPath : path;
-    test.skip(!target, 'no published product to scan');
+    // No slug = the product-detail route silently drops out of the gate. Fail
+    // rather than skip: missing coverage must be loud.
+    expect(target, 'no in-stock product resolved — cannot scan /products/[slug]').toBeTruthy();
     // Two determinism guards:
     //  - networkidle hangs on hosted runners (long-lived analytics sockets);
     //    load + a settle beat is enough for an axe scan.

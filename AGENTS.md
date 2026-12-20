@@ -68,7 +68,15 @@ contact form inserts real rows into the production `contact_submissions` table a
 staging database. `bank-transfer.spec.ts` is safe — it asserts validation without placing an order.
 Do not add `contact.spec.ts` to CI without a staging database.
 
-Local equivalents: `bun run check:ci`, `bun test`, `bunx playwright test`, `bun run build`.
+Local equivalents: `bun run check:ci`, `bun test`, `bun run build`.
+
+For Playwright locally, name the read-only specs — a bare `bunx playwright test` also selects
+`contact.spec.ts`, which writes to the **production** `contact_submissions` table:
+
+```sh
+bunx playwright test e2e/a11y.spec.ts e2e/instant.spec.ts e2e/link-integrity.spec.ts \
+  e2e/header-clearance.spec.ts e2e/bank-transfer.spec.ts
+```
 
 ---
 

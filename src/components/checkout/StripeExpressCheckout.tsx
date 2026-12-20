@@ -8,7 +8,7 @@ import type {
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { env } from '@/lib/env';
+import { publicEnv } from '@/lib/env-public';
 import { useCartStore } from '@/lib/store/cart';
 
 // Type-only alias: erased at compile time, so this creates no runtime
@@ -39,7 +39,7 @@ async function loadCheckout(): Promise<LoadedCheckout> {
       import('@stripe/stripe-js'),
       import('@stripe/react-stripe-js'),
     ]);
-    const stripe = await stripeJs.loadStripe(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
+    const stripe = await stripeJs.loadStripe(publicEnv.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
     cachedCheckout = {
       Elements: reactStripe.Elements,
       ExpressCheckoutElement: reactStripe.ExpressCheckoutElement,
@@ -65,7 +65,7 @@ export function StripeExpressCheckout({
   const [checkout, setCheckout] = useState<LoadedCheckout | null>(null);
   const amount = totalPrice();
 
-  const shouldRender = Boolean(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && amount > 0;
+  const shouldRender = Boolean(publicEnv.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) && amount > 0;
 
   useEffect(() => {
     if (!shouldRender) return;
