@@ -72,6 +72,25 @@ test('shell paints instantly: home → products listing', async ({ page }) => {
   );
 });
 
+test('shell paints instantly: home → search results', async ({ page }) => {
+  // /search used to opt out of instant navigation; the shell (heading, layout)
+  // is static and only the results depend on the query, so the heading must
+  // paint before any product query resolves.
+  await page.goto('/');
+  await instant(
+    page,
+    async () => {
+      const navigation = page.waitForURL(/\/search\?q=braid/);
+      const search = page.getByPlaceholder('Search...').first();
+      await search.fill('braid');
+      await search.press('Enter');
+      await navigation;
+      await shellAssertions(page);
+    },
+    { baseURL: 'http://localhost:3100' }
+  );
+});
+
 test('shell paints instantly: listing → product detail', async ({ page }) => {
   test.skip(productPath === '/products', 'no instock products seeded');
   await page.goto('/products');
