@@ -113,8 +113,19 @@ export default async function ProductsPage({
 
   if (categoriesError) {
     // Prerender-phase rejection of the shell fetch — retried at request time.
-    if (!(categoriesError instanceof Error) || !/prerender/i.test(categoriesError.message)) {
-      console.error('[ProductsPage] Categories query failed:', categoriesError.message);
+    //
+    // Next throws a plain `{ message, details, digest }` object here, not an
+    // `Error`, so the previous `instanceof Error` guard never matched and this
+    // logged on every prerender — burying real failures in CI output. Narrow on
+    // the message instead, whatever shape the error arrives in.
+    const message =
+      typeof categoriesError === 'object' &&
+      categoriesError !== null &&
+      'message' in categoriesError
+        ? String((categoriesError as { message: unknown }).message)
+        : '';
+    if (!/prerender/i.test(message)) {
+      console.error('[ProductsPage] Categories query failed:', message);
     }
     // Continue rendering — categories sidebar will be empty but page won't crash
   }

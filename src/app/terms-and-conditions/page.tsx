@@ -8,7 +8,7 @@ export default function TermsPage() {
         <div className="h-1.5 w-24 bg-primary mb-12" />
 
         <div className="prose prose-slate max-w-none space-y-8 text-slate-600 font-medium leading-relaxed">
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-600">
             Last updated: 27 May 2021
           </p>
 
