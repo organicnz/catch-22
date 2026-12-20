@@ -64,6 +64,9 @@ test('shell paints instantly: home → products listing', async ({ page }) => {
       await page.getByRole('link', { name: 'Shop' }).first().click();
       await navigation;
       await shellAssertions(page);
+      // The catalogue's own shell (not just the site chrome) must be what landed:
+      // the sidebar/grid skeleton, before any Supabase data streams in.
+      await expect(page.getByTestId('products-skeleton')).toBeVisible();
     },
     { baseURL: 'http://localhost:3100' }
   );
