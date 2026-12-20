@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { createRequire } from 'node:module';
 import { STRIPE_API_VERSION, getAllowedPaymentMethods } from '@/config/stripe';
 
 /**
@@ -48,14 +49,15 @@ describe('getAllowedPaymentMethods()', () => {
 
 describe('STRIPE_API_VERSION', () => {
   it('matches the API version the installed SDK pins', async () => {
-    // Computed specifier so TypeScript does not try to resolve the SDK's
-    // internal ESM path at build time; the SDK still exposes its pin at runtime.
-    const sdkPath = 'stripe/esm/apiVersion.js';
-    const sdk = (await import(sdkPath).catch(() => null)) as { ApiVersion?: string } | null;
-    expect((STRIPE_API_VERSION as string).length).toBeGreaterThan(0);
-    if (sdk?.ApiVersion) {
-      expect(STRIPE_API_VERSION as string).toBe(sdk.ApiVersion);
-    }
+    // The SDK exposes its pin as the public `API_VERSION` runtime constant.
+    // (The old version imported the internal `stripe/esm/apiVersion.js` path,
+    // which the package's exports map does not expose — the catch swallowed the
+    // failure and the assertion silently never ran.)
+    // The SDK is CommonJS, so the constant lives on the required module object
+    // rather than on an ESM namespace.
+    const sdk = createRequire(import.meta.url)('stripe') as { API_VERSION?: string };
+    expect(typeof sdk.API_VERSION).toBe('string');
+    expect(STRIPE_API_VERSION as string).toBe(sdk.API_VERSION as string);
     expect(STRIPE_API_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.[a-z]+$/);
   });
 });

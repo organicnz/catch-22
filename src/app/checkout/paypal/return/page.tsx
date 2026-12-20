@@ -54,7 +54,7 @@ function CaptureSkeleton() {
     <div className="min-h-[70vh] flex items-center justify-center bg-white pt-(--header-h)">
       <div className="text-center">
         <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-secondary" />
-        <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+        <p className="text-xs font-black uppercase tracking-widest text-slate-600">
           Confirming your payment
         </p>
       </div>
