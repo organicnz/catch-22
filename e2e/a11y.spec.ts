@@ -16,12 +16,21 @@ import { expect, test } from '@playwright/test';
 const PAGES: { path: string; name?: string }[] = [
   { path: '/' },
   { path: '/products' },
+  // A real product page: the buy box, gallery and BNPL explainers live here and
+  // are the densest interactive surface in the store.
+  { path: '/products/silicon-soft-baits-x-5', name: '/products/[slug]' },
   { path: '/about-us' },
   { path: '/faqs' },
   { path: '/partners' },
   { path: '/contact' },
   { path: '/shipping-returns' },
   { path: '/gallery' },
+  { path: '/cart' },
+  { path: '/wishlist' },
+  { path: '/login' },
+  { path: '/search?q=braid' },
+  { path: '/privacy-policy' },
+  { path: '/terms-and-conditions' },
 ];
 
 for (const { path, name } of PAGES) {

@@ -35,7 +35,9 @@ const shellAssertions = async (page: import('@playwright/test').Page) => {
 
 test('shell paints instantly: home → faqs', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('header img[alt="CATCH-22"]')).toBeVisible();
+  // Header renders a desktop and a mobile logo; the bare locator resolves to
+  // two elements and trips Playwright strict mode.
+  await expect(page.locator('header img[alt="CATCH-22"]').first()).toBeVisible();
 
   await instant(
     page,

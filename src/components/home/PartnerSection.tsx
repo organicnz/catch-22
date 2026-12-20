@@ -26,7 +26,13 @@ export function PartnerSection() {
               key={partner.name}
               className="relative w-32 h-16 grayscale hover:grayscale-0 transition-all duration-500 hover:opacity-100"
             >
-              <Image src={partner.logo} alt={partner.name} fill className="object-contain" />
+              <Image
+                src={partner.logo}
+                alt={partner.name}
+                fill
+                sizes="128px"
+                className="object-contain"
+              />
             </div>
           ))}
         </div>
