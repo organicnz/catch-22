@@ -94,6 +94,21 @@ import { sortCatalogProducts } from '@/lib/products';
 // no longer has to opt out of instant navigation: the shell below commits
 // immediately and the catalogue streams in behind Suspense.
 
+/**
+ * Next throws a plain `{ message, details, digest }` object for a prerender
+ * rejection — not an `Error` — so read the message off whatever shape arrives.
+ */
+function errorMessage(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'message' in error
+    ? String((error as { message: unknown }).message)
+    : '';
+}
+
+/** A fetch rejected because the prerender finished: normal, not a failure. */
+function isPrerenderRejection(error: unknown): boolean {
+  return /prerender/i.test(errorMessage(error));
+}
+
 export default function ProductsPage({
   searchParams,
 }: {
@@ -131,19 +146,8 @@ async function ProductsBody({
 
   if (categoriesError) {
     // Prerender-phase rejection of the shell fetch — retried at request time.
-    //
-    // Next throws a plain `{ message, details, digest }` object here, not an
-    // `Error`, so the previous `instanceof Error` guard never matched and this
-    // logged on every prerender — burying real failures in CI output. Narrow on
-    // the message instead, whatever shape the error arrives in.
-    const message =
-      typeof categoriesError === 'object' &&
-      categoriesError !== null &&
-      'message' in categoriesError
-        ? String((categoriesError as { message: unknown }).message)
-        : '';
-    if (!/prerender/i.test(message)) {
-      console.error('[ProductsPage] Categories query failed:', message);
+    if (!isPrerenderRejection(categoriesError)) {
+      console.error('[ProductsPage] Categories query failed:', errorMessage(categoriesError));
     }
     // Continue rendering — categories sidebar will be empty but page won't crash
   }
@@ -166,6 +170,10 @@ async function ProductsBody({
         .order('created_at', { ascending: false }));
 
   if (error) {
+    // Not a failure: the fetch was cut off because the prerender completed.
+    // Rethrow so Next postpones this subtree to request time instead of baking
+    // a 'Failed to load products' shell.
+    if (isPrerenderRejection(error)) throw error;
     console.error('Error fetching products:', error);
     return <div className="p-8 text-center text-red-500">Failed to load products.</div>;
   }
