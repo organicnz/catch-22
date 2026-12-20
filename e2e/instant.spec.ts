@@ -51,9 +51,11 @@ test('shell paints instantly: home → faqs', async ({ page }) => {
   );
 });
 
-test('shell paints instantly: home → products listing (deliberate block route)', async ({
-  page,
-}) => {
+test('shell paints instantly: home → products listing', async ({ page }) => {
+  // /products used to be a deliberate block route (`instant = false`) because
+  // generateMetadata awaits searchParams for per-category SEO titles. Next now
+  // streams metadata for users, so the catalogue shell must commit like every
+  // other route — this fails if that regresses.
   await page.goto('/');
   await instant(
     page,
@@ -61,7 +63,6 @@ test('shell paints instantly: home → products listing (deliberate block route)
       const navigation = page.waitForURL('/products');
       await page.getByRole('link', { name: 'Shop' }).first().click();
       await navigation;
-      // Block route streams its body, but the shared shell must still be immediate.
       await shellAssertions(page);
     },
     { baseURL: 'http://localhost:3100' }
