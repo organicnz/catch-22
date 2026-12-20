@@ -170,6 +170,7 @@ async function DealOfTheDay() {
                   src={getStorageUrl(dealProduct.image_url)}
                   alt={dealProduct.name}
                   fill
+                  sizes="(max-width: 1024px) 90vw, 600px"
                   loading="lazy"
                   className="object-contain relative z-10 drop-shadow-[0_50px_50px_rgba(0,0,0,0.6)] group-hover:scale-110 group-hover:-rotate-3 transition-all duration-700"
                 />
