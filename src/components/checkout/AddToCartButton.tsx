@@ -133,7 +133,7 @@ export function AddToCartButton({ product, variations = [] }: AddToCartButtonPro
           <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
           Fast NZ Checkout · 100% Secure
         </div>
-        <p className="text-[10px] font-semibold text-slate-400">
+        <p className="text-[10px] font-semibold text-slate-600">
           Cards, Apple Pay, Google Pay, Afterpay &amp; ANZ Bank Deposit
         </p>
       </div>

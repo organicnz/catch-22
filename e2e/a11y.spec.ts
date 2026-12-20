@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 
 /**
  * Automated accessibility regression gate (WCAG 2.1 A/AA via axe-core).
@@ -13,6 +14,27 @@ import { expect, test } from '@playwright/test';
  * but tolerated so the gate stays actionable instead of noisy.
  */
 
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+);
+
+/**
+ * Resolved at run time rather than hardcoded: a renamed or unpublished product
+ * would otherwise leave this scanning a 404 page and passing vacuously.
+ */
+let productPath = '';
+
+test.beforeAll(async () => {
+  const { data } = await supabase
+    .from('products')
+    .select('slug')
+    .eq('stock_status', 'instock')
+    .limit(1)
+    .maybeSingle();
+  productPath = data?.slug ? `/products/${data.slug}` : '';
+});
+
 const PAGES: { path: string; name?: string }[] = [
   { path: '/' },
   { path: '/products' },
@@ -22,10 +44,23 @@ const PAGES: { path: string; name?: string }[] = [
   { path: '/contact' },
   { path: '/shipping-returns' },
   { path: '/gallery' },
+  { path: '/cart' },
+  { path: '/wishlist' },
+  { path: '/login' },
+  { path: '/search?q=braid' },
+  { path: '/privacy-policy' },
+  { path: '/terms-and-conditions' },
 ];
 
-for (const { path, name } of PAGES) {
+// Sentinel: the real slug is resolved in beforeAll, which runs AFTER the test
+// list is collected — so it must be substituted inside the test body.
+const PRODUCT_SENTINEL = '/products/__resolved__';
+const ROUTES = [...PAGES, { path: PRODUCT_SENTINEL, name: '/products/[slug]' }];
+
+for (const { path, name } of ROUTES) {
   test(`a11y: ${name ?? path} has no serious axe violations`, async ({ page }) => {
+    const target = path === PRODUCT_SENTINEL ? productPath : path;
+    test.skip(!target, 'no published product to scan');
     // Two determinism guards:
     //  - networkidle hangs on hosted runners (long-lived analytics sockets);
     //    load + a settle beat is enough for an axe scan.
@@ -33,7 +68,9 @@ for (const { path, name } of PAGES) {
     //    fades/moves); the app honours prefers-reduced-motion, so scans run
     //    against settled final-state rendering.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(path, { waitUntil: 'load' });
+    const response = await page.goto(target, { waitUntil: 'load' });
+    // A 404 renders a valid, violation-free page — that must not read as a pass.
+    expect(response?.status(), `${target} must be served for the scan to mean anything`).toBe(200);
     await page.waitForTimeout(500);
 
     const results = await new AxeBuilder({ page })
@@ -57,9 +94,9 @@ for (const { path, name } of PAGES) {
             .join('\n')
         )
         .join('\n');
-      console.log(`\naxe findings on ${path}:\n${summary}${detail ? `\n${detail}` : ''}`);
+      console.log(`\naxe findings on ${target}:\n${summary}${detail ? `\n${detail}` : ''}`);
     }
 
-    expect(serious, `serious a11y violations on ${path}`).toEqual([]);
+    expect(serious, `serious a11y violations on ${target}`).toEqual([]);
   });
 }
