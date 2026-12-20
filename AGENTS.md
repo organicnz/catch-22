@@ -34,15 +34,59 @@ Transform the legacy WordPress/Elementor ecosystem (catch-22.co.nz) into a moder
 ## 🛠 Working Stack (Simplified)
 
 - **Runtime & Package Manager**: Bun (All package management, scripts, runtime, and test execution — zero node/npm/yarn/pnpm dependencies)
-- **Type Checking**: `tsrs` (Rust-based TypeScript type checking, `tsrs --noEmit` — zero legacy `tsc`)
+- **Type Checking**: `tsrs` (Rust-based TypeScript type checking, `tsrs --noEmit` — zero legacy `tsc`).
+  `typescript` 5.9.x is a **declared** devDependency on purpose: Next loads the JS compiler API for
+  its own build-time check, and relying on a hoisted transitive (it once came in via the `vercel`
+  CLI) broke clean-install builds
 - **Linting & Formatting**: Pure Native `bun lint` & `bun fmt` (C++/Zig sub-15ms execution in `bunfig.toml` — zero Biome/ESLint/Prettier)
 - **Git Automation**: Lefthook (Fast Rust/Go git hooks runner)
-- **Frontend**: Next.js 16 (App Router + React 19)
+- **Frontend**: Next.js 16 (App Router + React 19) with `cacheComponents` + `partialPrefetching`. Every
+  route commits a static shell; dynamic data streams behind `<Suspense>`
+- **Testing**: `bun test` (unit) + Playwright (e2e). Both run in CI — see Verification & Gates below
 - **Backend**: Supabase (Database, Auth, Storage via REST client)
 - **Payments**: Stripe (Express Checkout & Webhooks) + Direct Bank Transfer (NZ ANZ direct deposit)
 - **Styling**: Tailwind CSS 4 (Native CSS variables)
 - **State**: Zustand (Persistent cart & wishlist)
 - **Agent Skills**: Vercel agent skills installed via `skills` CLI (see `.agents/skills/`, pinned in `skills-lock.json`)
+
+---
+
+## ✅ Verification & Gates
+
+What actually fails a pull request:
+
+| Gate             | Workflow            | Enforces                                                                                                              |
+| ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Lint & types     | `deploy.yml`        | `bun fmt --check`, `bun lint`, `tsrs --noEmit`                                                                        |
+| Unit             | `deploy.yml`        | `bun test`                                                                                                            |
+| E2E              | `e2e.yml`           | 41 Playwright tests: a11y on 15 public routes, instant navigation, link integrity, header clearance, bank-transfer UI |
+| Supabase         | `deploy.yml` (main) | migrations, edge-function deploy, post-deploy boot probes                                                             |
+| Production build | Vercel              | preview deploy per PR, production on merge                                                                            |
+
+`e2e.yml` runs **read-only** specs only. `contact.spec.ts` is deliberately excluded: submitting the
+contact form inserts real rows into the production `contact_submissions` table and there is no
+staging database. `bank-transfer.spec.ts` is safe — it asserts validation without placing an order.
+Do not add `contact.spec.ts` to CI without a staging database.
+
+Local equivalents: `bun run check:ci`, `bun test`, `bunx playwright test`, `bun run build`.
+
+---
+
+## 🧭 Deliberate Decisions (do not "fix" without reading)
+
+- **`use cache: remote` is not enabled.** Durable cross-deploy cache entries need a configured
+  cache handler, which is an infrastructure/cost decision against the free-tier posture below —
+  not a code tweak.
+- **Image `sizes` describe layout width only, and are not inflated "for sharpness".** Every
+  distinct width × image pair is a billable transformation. Where an `object-cover` crop of a wide
+  source genuinely under-resolves, measure the chosen candidate before changing a hint.
+- **`/products` is an instant route because metadata streams.** `generateMetadata` awaits
+  `searchParams` for per-category titles; Next streams metadata for users and returns blocking HTML
+  to the crawlers in `htmlLimitedBots`. Adding `export const instant = false` back would regress
+  it — `e2e/instant.spec.ts` fails if the catalogue shell stops committing.
+- **`typescript` stays on 5.9.x while `tsrs` 7.x does the checking** (see Deferred Upgrades).
+- **`/account` and `/admin*` are not scanned by the a11y gate** — they need seeded credentials.
+  That is a fixture decision, not an oversight.
 
 ---
 
@@ -120,22 +164,26 @@ The team shares one Fluid Active CPU pool (4 hrs / rolling 30 days) across all p
 
 - [x] **Error Telemetry**: Supabase-native error beacon — `error_reports` table (anon insert-only RLS), rate-limited `/api/report-error`, wired into `error.tsx` / `global-error.tsx`.
 - [x] **Full-Text Search**: Weighted `tsvector` generated columns + GIN indexes + ranked RPCs (`search_products`, `search_content`); `/search` uses ranked FTS with ILIKE fallback for un-migrated previews.
-- [x] **A11y Regression Gate**: `@axe-core/playwright` suite (`e2e/a11y.spec.ts`) over 8 public routes; serious/critical violations fail CI.
+- [x] **A11y Regression Gate**: `@axe-core/playwright` suite (`e2e/a11y.spec.ts`) over **15** public routes — including `/products/[slug]`, `/cart`, `/wishlist`, `/login`, `/search` and the legal pages; serious/critical violations fail CI. Each route asserts a 200 before scanning (a 404 also has no violations) and the product slug is resolved live rather than hardcoded. `/account` and `/admin*` are excluded — they need seeded credentials.
 - [x] **Contrast Remediation**: `--primary-ink` (#5c7500) token for lime-on-light text; lime-bg CTAs use dark text; slate-300/400 grays lifted on light surfaces. Raw lime reserved for dark surfaces/non-text accents.
 - [x] **Bundle Hygiene**: Removed dead `mime-types`; React Query devtools dev-only gated; patch bumps.
 - [x] **Cart Route Crash Fix**: `/cart` rendered the error boundary in production — `env.ts` validated `{ ...process.env }`, which bundlers cannot statically inline on the client (empty stub → ZodError at module scope via `StripeExpressCheckout`). Public vars are now picked as dotted accesses (inlined); spreads remain server-only.
 - [x] **Contact Email Delivery**: `contact_submissions` had no consumer (messages invisible). New `20260825140000_contact_notification.sql` + `20260825150000_contact_sender_copy.sql` + `notify-contact` Edge Function: the server action inserts (returning id), invokes the function directly and awaits `{emailed, copied}` — the UI reports real per-email success/failure instead of blanket success. Atomic `email_sent_at` claim = exactly one notification per row ever (replay/double-submit-proof under `--no-verify-jwt`); global 20/10-min volume cap inside the function resists anon-key floods. Opt-in sender copy (`wants_copy`) locked to the row's own address. Tested at every layer: vitest action matrix (13 cases), Playwright e2e over a controllable mock function (`CONTACT_FUNCTION_URL`, `scripts/mock-notify-contact.mjs`) driving all status branches, axe a11y on `/contact`. No secrets in SQL, no Vault step.
 - Migration note: `20260825120000_error_reports.sql` + `20260825130000_fts_search.sql` apply via CI db push on merge to main.
-- [x] **Daily Compatibility Workflow**: `.github/workflows/daily-compat.yml` runs nightly (21:17 UTC) — frozen install, lint/format/types, unit, production build, full mock-backed e2e, live `/api/health` + edge-function boot probes for all three functions. Advisory AI review job (`scripts/ai-review.mjs`, Groq gpt-oss-120b + Z.ai glm-4.6, keys in GH secrets only) reviews the last 24h of diffs with progressive payload truncation for free-tier token caps; model output never gates CI.
+- [x] **Daily Compatibility Workflow**: `.github/workflows/daily-compat.yml` runs nightly (21:17 UTC) — frozen install, lint/format/types, unit, production build, live `/api/health` + edge-function boot probes for all three functions. (E2E moved out of this job: it now runs per-PR in `e2e.yml`.) Advisory AI review job (`scripts/ai-review.mjs`, Groq gpt-oss-120b + Z.ai glm-4.6, keys in GH secrets only) reviews the last 24h of diffs with progressive payload truncation for free-tier token caps; model output never gates CI.
 - [x] **RLS Role-Repair Pattern**: project restore/re-provisioning can orphan policy→role OID references (`pg_policies` masks empty polroles as `{public}`) — policies then match nobody and default-deny silently. `20260825160000_contact_rls_role_repair.sql` fixes the incident on `contact_submissions`; recreate-and-rebind is the playbook for any table showing "policy exists but denies everyone".
 - [x] **Direct Bank Transfer & Afterpay (BNPL)**: Enabled direct bank deposit checkout (`ANZ · No card needed`) backed by encrypted environment secrets. Implemented `/checkout/bank-transfer` route with order cost breakdown and single-click copy, order management in Supabase (`orders` + `order_items` with status `on-hold`), automated order reference generation (`CATCH22-<id>`), and dual email notifications to client and customer via Resend. Integrated Afterpay (`afterpay_clearpay`) with 4-instalment badges across product cards, product pages, and cart. Validated catalog inventory (27 spools of braid across 300m, 500m, and 1000m) and verified end-to-end checkout flow.
 - [x] **Pure Bun & Rust-Based Toolchain Hardening**: Fully excised legacy `node` runtime and packages:
   - Package manager & runtime: Pure `bun` (`engines: { bun: ">=1.4.0" }`, `@types/bun`, zero `@types/node`).
-  - Type checking: Swapped legacy `tsc` (`typescript` devDependency removed) with `tsrs` (`tsrs --noEmit`).
+  - Type checking: Swapped legacy `tsc` for `tsrs` (`tsrs --noEmit`). `typescript` is still a declared devDependency at 5.9.x because Next's own build-time check loads the JS compiler API — it must never again resolve as a hoisted transitive (that broke clean-install builds when the `vercel` CLI moved it behind an optional dependency).
   - Linting & Formatting: Native `bun lint` + `bun fmt` in `bunfig.toml` (<15ms execution), removing all legacy ESLint, Prettier, and Biome dependencies.
   - Test suites: Native runner support (`bun test`), excised all legacy `// @vitest-environment node` docblocks, all 212 unit tests passing clean.
   - Vercel production deployment verified live on `https://www.catch-22.co.nz`.
 - [x] **Vercel Native Compute Streamlining**: Excised redundant `next build` / production build and local e2e build jobs from GitHub Actions workflows (`.github/workflows/deploy.yml` and `.github/workflows/daily-compat.yml`). Next.js application builds, serverless compilation, and preview/production deployments are executed natively on Vercel compute, eliminating duplicate compute while preserving fast lint, typecheck (`tsrs`), unit tests (`bun test`), and Supabase migrations/edge functions in CI.
+- [x] **Next 16.5.3 + Stripe 23**: framework upgrade (16.4 received no further security backports; 7 open Dependabot runtime advisories all fixed at 16.4.5 and closed by this bump). Stripe API 2026-12-16 removed the static `payment_method_types` allowlist — checkout now sends `allowed_payment_method_types` (a filter over dynamic payment methods), and the API version lives once in `src/config/stripe.ts` instead of drifting across three files. `experimental.agentUpgrade` is off so the CLI cannot inject upgrade instructions into this file.
+- [x] **Instant Shells on Every Route**: six Cache Components "URL data in a Client Component outside `<Suspense>`" errors eliminated (root cause: `@vercel/speed-insights/next` calls `useParams()` and is rendered from the root layout — now loaded client-only via `next/dynamic`). The PayPal return page resolves its query string on the server instead of with `useSearchParams`. Build diagnostics 6 → 0.
+- [x] **Instant `/products`**: dropped `export const instant = false`; the catalogue streams behind `Suspense` and `generateMetadata` streams for users (blocking HTML only for `htmlLimitedBots` crawlers). Route type `ƒ` → `◐`, per-category titles verified live, guarded by `e2e/instant.spec.ts`.
+- [x] **Image `sizes` Discipline**: every `next/image` `fill` declares `sizes` matched to its real container/breakpoint; hints describe layout width and are not inflated, because each width×image pair is a billable transformation under the free-tier posture.
 
 ---
 
