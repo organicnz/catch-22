@@ -35,7 +35,9 @@ const shellAssertions = async (page: import('@playwright/test').Page) => {
 
 test('shell paints instantly: home → faqs', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('header img[alt="CATCH-22"]')).toBeVisible();
+  // Header renders a desktop and a mobile logo; the bare locator resolves to
+  // two elements and trips Playwright strict mode.
+  await expect(page.locator('header img[alt="CATCH-22"]').first()).toBeVisible();
 
   await instant(
     page,
@@ -49,9 +51,11 @@ test('shell paints instantly: home → faqs', async ({ page }) => {
   );
 });
 
-test('shell paints instantly: home → products listing (deliberate block route)', async ({
-  page,
-}) => {
+test('shell paints instantly: home → products listing', async ({ page }) => {
+  // /products used to be a deliberate block route (`instant = false`) because
+  // generateMetadata awaits searchParams for per-category SEO titles. Next now
+  // streams metadata for users, so the catalogue shell must commit like every
+  // other route — this fails if that regresses.
   await page.goto('/');
   await instant(
     page,
@@ -59,8 +63,10 @@ test('shell paints instantly: home → products listing (deliberate block route)
       const navigation = page.waitForURL('/products');
       await page.getByRole('link', { name: 'Shop' }).first().click();
       await navigation;
-      // Block route streams its body, but the shared shell must still be immediate.
       await shellAssertions(page);
+      // The catalogue's own shell (not just the site chrome) must be what landed:
+      // the sidebar/grid skeleton, before any Supabase data streams in.
+      await expect(page.getByTestId('products-skeleton')).toBeVisible();
     },
     { baseURL: 'http://localhost:3100' }
   );
