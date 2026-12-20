@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { createPublicClient } from '@/lib/supabase-server';
 
 export async function generateMetadata({
@@ -88,15 +89,47 @@ export async function generateMetadata({
 import { ProductCard } from '@/components/products/ProductCard';
 import { sortCatalogProducts } from '@/lib/products';
 
-// Deliberate Cache Components opt-out (Block): per-category SEO titles require
-// awaiting searchParams in generateMetadata, which forces full dynamic rendering.
-// Revisit if Next.js adds streaming metadata support.
-export const instant = false;
+// Per-category SEO titles need `searchParams` in `generateMetadata`. Next streams
+// metadata for real users and blocks it only for HTML-limited bots, so the route
+// no longer has to opt out of instant navigation: the shell below commits
+// immediately and the catalogue streams in behind Suspense.
 
-export default async function ProductsPage({
+/**
+ * Next throws a plain `{ message, details, digest }` object for a prerender
+ * rejection — not an `Error` — so read the message off whatever shape arrives.
+ */
+function errorMessage(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'message' in error
+    ? String((error as { message: unknown }).message)
+    : '';
+}
+
+/** A fetch rejected because the prerender finished: normal, not a failure. */
+function isPrerenderRejection(error: unknown): boolean {
+  return /prerender/i.test(errorMessage(error));
+}
+
+export default function ProductsPage({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined };
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  return (
+    <Suspense fallback={<ProductsSkeleton />}>
+      <ProductsBody searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/**
+ * The dynamic half: awaits `searchParams`, then hits Supabase for categories and
+ * the catalogue. Kept behind Suspense so the static shell (header, sidebar
+ * heading, layout) paints before either query resolves.
+ */
+async function ProductsBody({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const supabase = createPublicClient();
 
@@ -113,8 +146,8 @@ export default async function ProductsPage({
 
   if (categoriesError) {
     // Prerender-phase rejection of the shell fetch — retried at request time.
-    if (!(categoriesError instanceof Error) || !/prerender/i.test(categoriesError.message)) {
-      console.error('[ProductsPage] Categories query failed:', categoriesError.message);
+    if (!isPrerenderRejection(categoriesError)) {
+      console.error('[ProductsPage] Categories query failed:', errorMessage(categoriesError));
     }
     // Continue rendering — categories sidebar will be empty but page won't crash
   }
@@ -137,6 +170,10 @@ export default async function ProductsPage({
         .order('created_at', { ascending: false }));
 
   if (error) {
+    // Not a failure: the fetch was cut off because the prerender completed.
+    // Rethrow so Next postpones this subtree to request time instead of baking
+    // a 'Failed to load products' shell.
+    if (isPrerenderRejection(error)) throw error;
     console.error('Error fetching products:', error);
     return <div className="p-8 text-center text-red-500">Failed to load products.</div>;
   }
@@ -226,6 +263,37 @@ export default async function ProductsPage({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductsSkeleton() {
+  return (
+    <div className="bg-white min-h-screen" data-testid="products-skeleton">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-(--header-h) pb-12">
+        <div className="flex flex-col md:flex-row gap-12">
+          <div className="w-full md:w-64 shrink-0 space-y-3">
+            <div className="h-6 w-32 bg-slate-100 rounded" />
+            {['60%', '75%', '52%', '68%'].map((width) => (
+              <div key={width} className="h-4 bg-slate-100 rounded" style={{ width }} />
+            ))}
+          </div>
+          <div className="flex-1">
+            <div className="h-10 w-72 max-w-full bg-slate-100 rounded mb-8" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[0, 1, 2, 3, 4, 5].map((card) => (
+                <div key={card} className="rounded-3xl border border-slate-100 overflow-hidden">
+                  <div className="h-60 bg-slate-100" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-4 w-2/3 bg-slate-100 rounded" />
+                    <div className="h-4 w-1/3 bg-slate-100 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

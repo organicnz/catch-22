@@ -1,0 +1,103 @@
+name: E2E
+
+# The Playwright suite (accessibility, instant navigation, link integrity) existed
+# but nothing ran it: no workflow referenced `playwright` or `test:e2e`, so the
+# "automated accessibility regression gate" in e2e/a11y.spec.ts never gated
+# anything. This workflow enforces it.
+#
+# Scope is deliberately the read-only specs. `contact.spec.ts` is excluded
+# because submitting the contact form inserts real rows into the production
+# `contact_submissions` table, and this repo has no staging database — running it
+# on every PR would pollute live data. `bank-transfer.spec.ts` is safe by design
+# (it asserts validation without placing an order).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright (a11y · instant · links)
+    runs-on: ${{ vars.CI_RUNNER_LABEL || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    env:
+      # Public, browser-visible values only — the same anon key every shopper
+      # downloads. Server secrets are absent, so env validation is skipped and
+      # the suites that need secrets are not run here (see spec list below).
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://catch-22.co.nz' }}
+      NEXT_SKIP_ENV_VALIDATION: '1'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Cache bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-cache-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-cache-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Fail loudly rather than testing an empty catalogue: without the public
+      # Supabase values the build renders no products, and link-integrity plus
+      # several a11y assertions would fail for the wrong reason.
+      - name: Verify public environment is configured
+        run: |
+          MISSING=""
+          [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] || MISSING="$MISSING NEXT_PUBLIC_SUPABASE_URL"
+          [ -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ] || MISSING="$MISSING NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          if [ -n "$MISSING" ]; then
+            echo "::error::Repository variables are not configured:$MISSING"
+            echo "::error::Set them with: gh variable set <NAME> --body <value>"
+            echo "::error::(Both values are public: they ship in the client bundle.)"
+            exit 1
+          fi
+          echo "✅ Public environment configured"
+
+      - name: Production build
+        # Compiles in the instant-navigation testing API for this run only; see
+        # experimental.exposeTestingApiInProductionBuild in next.config.ts.
+        env:
+          E2E_INSTANT_TESTING: '1'
+        run: bun run build
+
+      - name: Install Playwright browser
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run read-only suites
+        run: |
+          bunx playwright test \
+            e2e/a11y.spec.ts \
+            e2e/instant.spec.ts \
+            e2e/link-integrity.spec.ts \
+            e2e/header-clearance.spec.ts \
+            e2e/bank-transfer.spec.ts \
+            --reporter=github
+
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

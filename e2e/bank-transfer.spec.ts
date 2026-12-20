@@ -96,26 +96,25 @@ test.describe('bank-transfer checkout', () => {
     await withCart(page, ONE_ITEM);
     await page.goto('/checkout/bank-transfer');
 
-    // Click "Compare all NZ payment avenues" button
-    const guideBtn = page.getByRole('button', { name: /Compare all NZ payment avenues/i });
+    // Badge trigger rendered by NZPaymentOptionsGuide(triggerVariant="badge").
+    // Badge trigger (triggerVariant="badge") — its label is not the button-variant copy.
+    const guideBtn = page.getByRole('button', { name: /NZ Payment Options & Clearance/i }).first();
     await expect(guideBtn).toBeVisible();
     await guideBtn.click();
 
-    // Dialog title appears
-    await expect(
-      page.getByRole('heading', { name: /NZ Payment Options & Protections/i })
-    ).toBeVisible();
-    // Reassurance of 0% surcharge and consumer rights
-    await expect(page.getByText('Zero Surcharges Guaranteed')).toBeVisible();
-    await expect(page.getByText('Direct Bank Transfer (NZD)')).toBeVisible();
-    await expect(page.getByText('Afterpay & Klarna (NZD)')).toBeVisible();
-    await expect(page.getByText('Chatswood, Auckland Pick-up')).toBeVisible();
+    // Modal opens on its real title.
+    const modalTitle = page.getByRole('heading', { name: /Payment Options & Clearance/i });
+    await expect(modalTitle).toBeVisible();
 
-    // Close modal
-    await page.getByRole('button', { name: /Close payment options/i }).click();
-    await expect(
-      page.getByRole('heading', { name: /NZ Payment Options & Protections/i })
-    ).toBeHidden();
+    // Content the guide actually ships: calculator + clearance guarantees + pickup.
+    await expect(page.getByText('Interactive NZ Payment Calculator')).toBeVisible();
+    await expect(page.getByText('Instant payment clearance')).toBeVisible();
+    await expect(page.getByText(/ANZ\s*→\s*ANZ: Clears instantly 24\/7/)).toBeVisible();
+    await expect(page.getByText('Chatswood, North Shore').first()).toBeVisible();
+
+    // Close via the dialog's own close control.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(modalTitle).toBeHidden();
   });
 
   test('NZ rural delivery assistant detects RD in address and offers one-click switch', async ({
@@ -133,25 +132,18 @@ test.describe('bank-transfer checkout', () => {
     // Assistant should appear
     await expect(page.getByText(/Rural Delivery \(RD\) Address Detected/i)).toBeVisible();
 
-    // Click "Switch to Rural Delivery Courier"
-    await page.getByRole('button', { name: /Switch to Rural Delivery Courier/i }).click();
+    // The assistant now offers both rural rates as explicit buttons.
+    await page.getByRole('button', { name: /Rural Courier/i }).click();
 
-    // Now rural shipping should be checked and total updated
-    await expect(page.locator('input[name="shippingMethod"][value="rural"]')).toBeChecked();
+    // The chosen rate becomes the selected shipping method.
+    await expect(page.locator('input[name="shippingMethod"][value="rural-courier"]')).toBeChecked();
     // Assistant automatically disappears once rural rate is chosen
     await expect(page.getByText(/Rural Delivery \(RD\) Address Detected/i)).toBeHidden();
   });
 
-  test('NZ bank selector toggles banks and updates clearance speed pill', async ({ page }) => {
-    await withCart(page, ONE_ITEM);
-    await page.goto('/checkout/bank-transfer');
-
-    // Verify ANZ default is selected and shows "Instant"
-    await expect(page.getByText(/Instant ANZ-to-ANZ settlement/i)).toBeVisible();
-
-    // Select ASB Bank
-    await page.getByRole('button', { name: /ASB Bank/i }).click();
-    // Should display 1-2 hours SBI clearance note
-    await expect(page.getByText(/1–2h interbank clearance/i)).toBeVisible();
-  });
+  // The bank selector (NZBankSelector) renders in the post-order success view,
+  // which this suite deliberately never reaches — placing an order writes real
+  // rows to the production `orders` table. Its contract (ANZ instant, other
+  // banks 1–2h, portal URLs present) is asserted in
+  // src/components/checkout/__tests__/nz-bank-selector.test.ts instead.
 });

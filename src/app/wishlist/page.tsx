@@ -84,6 +84,9 @@ export default function WishlistPage() {
                   key={item.id}
                   className="group bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300"
                 >
+                  {/* The card is a fixed 256px-tall box, so object-cover needs
+                      rectH x sourceAspect — for a wide product photo that is ~1.5x
+                      the card width (measured 204px short at 100vw by audit:images). */}
                   <Link
                     href={`/products/${item.slug}`}
                     className="relative h-64 block overflow-hidden bg-slate-50"
@@ -93,6 +96,7 @@ export default function WishlistPage() {
                         src={getStorageUrl(item.image_url)}
                         alt={item.name}
                         fill
+                        sizes="(max-width: 768px) 155vw, (max-width: 1024px) 80vw, 45vw"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (

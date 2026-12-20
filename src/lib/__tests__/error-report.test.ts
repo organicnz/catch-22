@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import {
-  ERROR_MESSAGE_MAX,
-  ERROR_STACK_MAX,
-  errorFingerprint,
-  errorReportSchema,
-  reportClientError,
-} from '../error-report';
+import { ERROR_MESSAGE_MAX, ERROR_STACK_MAX, reportClientError } from '../error-report';
+import { errorFingerprint, errorReportSchema } from '../error-report.server';
 
 describe('errorReportSchema', () => {
   const valid = { message: 'Boom', stack: 'at fn', digest: 'abc123', path: '/products' };
