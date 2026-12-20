@@ -41,7 +41,7 @@ function HeaderFallback() {
           width={512}
           height={362}
           className="h-16 md:h-24 w-auto"
-          sizes="(max-width: 768px) 120px, 240px"
+          sizes="(max-width: 767px) 96px, 136px"
           priority
         />
         <div className="hidden lg:flex items-center gap-10" aria-hidden="true">
@@ -150,7 +150,7 @@ function HeaderInner() {
               width={512}
               height={362}
               className={`h-16 md:h-24 w-auto transition-all duration-500 ${logoInvert}`}
-              sizes="(max-width: 768px) 120px, 240px"
+              sizes="(max-width: 767px) 96px, 136px"
               priority
             />
           </Link>
