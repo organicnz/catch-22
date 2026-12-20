@@ -140,7 +140,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-5xl md:text-7xl font-black text-secondary uppercase tracking-tight leading-none mb-4">
             {isSignUp ? 'Create' : 'Welcome'} <br />
-            <span className="text-primary italic">{isSignUp ? 'Account' : 'Back'}</span>
+            <span className="text-primary-ink italic">{isSignUp ? 'Account' : 'Back'}</span>
           </h1>
           <p className="text-slate-600 font-bold text-sm max-w-md mx-auto">
             {isSignUp
@@ -158,7 +158,7 @@ export default function LoginPage() {
               className={`flex-1 py-4 text-xs font-black uppercase tracking-wider transition-all rounded-[2rem] flex items-center justify-center gap-2.5 ${
                 authMethod === 'otp'
                   ? 'bg-secondary text-white shadow-xl shadow-secondary/20'
-                  : 'text-slate-400 hover:text-secondary'
+                  : 'text-slate-600 hover:text-secondary'
               }`}
             >
               <Fingerprint size={16} /> Magic Link (Email)
@@ -169,7 +169,7 @@ export default function LoginPage() {
               className={`flex-1 py-4 text-xs font-black uppercase tracking-wider transition-all rounded-[2rem] flex items-center justify-center gap-2.5 ${
                 authMethod === 'password'
                   ? 'bg-secondary text-white shadow-xl shadow-secondary/20'
-                  : 'text-slate-400 hover:text-secondary'
+                  : 'text-slate-600 hover:text-secondary'
               }`}
             >
               <Lock size={16} /> Password
@@ -279,7 +279,7 @@ export default function LoginPage() {
             <div className="mt-12">
               <div className="flex items-center gap-4 mb-8">
                 <div className="h-px bg-slate-200 flex-1" />
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">
                   Or Continue With
                 </span>
                 <div className="h-px bg-slate-200 flex-1" />
@@ -327,16 +327,16 @@ export default function LoginPage() {
         </div>
 
         {/* Security Badges */}
-        <div className="mt-16 flex items-center justify-center gap-8 opacity-30">
+        <div className="mt-16 flex items-center justify-center gap-8">
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-secondary">
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">
               Encryption Active
             </span>
           </div>
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-secondary">
+            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">
               Supabase v2 Vault
             </span>
           </div>

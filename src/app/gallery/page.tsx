@@ -197,6 +197,10 @@ export default function GalleryPage() {
                 src={snap.url.startsWith('/') ? snap.url : getStorageUrl(snap.url)}
                 alt={snap.caption}
                 fill
+                // object-cover crops landscape photos into 4:5 portrait cards, so the card
+                // HEIGHT decides the bitmap width needed; 33vw under-asks and the
+                // browser upscales. 50vw gives the crop its headroom.
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover transition-transform duration-1000 group-hover:scale-110 opacity-80 group-hover:opacity-100"
               />
 
@@ -293,6 +297,7 @@ export default function GalleryPage() {
                   }
                   alt={selectedImage.caption}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 864px"
                   className="object-contain transition-opacity duration-500"
                 />
                 <button

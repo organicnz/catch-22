@@ -30,8 +30,8 @@ export function AfterpayInfoModal({ price }: AfterpayInfoModalProps) {
       <DialogTrigger asChild>
         <button
           type="button"
-          aria-label="Learn more about Afterpay instalments"
-          className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-secondary transition-colors underline underline-offset-2 ml-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary rounded"
+          aria-label="Info: learn more about Afterpay instalments"
+          className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 hover:text-secondary transition-colors underline underline-offset-2 ml-1 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary rounded"
         >
           <Info size={11} className="shrink-0" />
           <span>Info</span>
@@ -41,7 +41,7 @@ export function AfterpayInfoModal({ price }: AfterpayInfoModalProps) {
         <DialogHeader className="space-y-2 text-left">
           <div className="flex items-center gap-2 mb-1">
             <AfterpayIcon className="w-16 h-6" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
               New Zealand
             </span>
           </div>
@@ -57,7 +57,7 @@ export function AfterpayInfoModal({ price }: AfterpayInfoModalProps) {
 
         {/* 4-step schedule */}
         <div className="my-6">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+          <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest mb-3">
             Your Payment Schedule
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -70,7 +70,7 @@ export function AfterpayInfoModal({ price }: AfterpayInfoModalProps) {
                     : 'bg-slate-50 border-slate-100'
                 }`}
               >
-                <span className="block text-[9px] font-black uppercase tracking-wider text-slate-400">
+                <span className="block text-[9px] font-black uppercase tracking-wider text-slate-600">
                   {item.step}
                 </span>
                 <span className="block font-black text-sm text-secondary my-1">${item.amount}</span>
@@ -110,7 +110,7 @@ export function AfterpayInfoModal({ price }: AfterpayInfoModalProps) {
         </div>
 
         {/* Footer info link */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-600">
           <span>Automatic scheduled payments</span>
           <a
             href="https://www.afterpay.com/en-NZ/terms-of-service"

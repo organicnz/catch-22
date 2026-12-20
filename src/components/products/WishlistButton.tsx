@@ -48,8 +48,8 @@ export function WishlistButton({ product, showText = false }: WishlistButtonProp
           : 'p-2 rounded-full shadow-md'
       } ${
         active
-          ? 'bg-rose-50 border-rose-200 text-rose-500'
-          : 'bg-white border-slate-100 text-slate-400 hover:text-rose-500'
+          ? 'bg-rose-50 border-rose-200 text-rose-600'
+          : 'bg-white border-slate-100 text-slate-600 hover:text-rose-600'
       }`}
       title={active ? 'Remove from Wishlist' : 'Add to Wishlist'}
     >

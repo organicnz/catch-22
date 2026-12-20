@@ -114,10 +114,10 @@ export default async function SearchPage({
                     </Link>
                   </h3>
                   <div className="flex items-center gap-4">
-                    <span className="text-[10px] font-black bg-slate-200 text-slate-500 px-2 py-0.5 rounded uppercase tracking-widest">
+                    <span className="text-[10px] font-black bg-slate-200 text-slate-700 px-2 py-0.5 rounded uppercase tracking-widest">
                       {post.type || 'Content'}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
                       {post.created_at ? new Date(post.created_at).toLocaleDateString() : 'No date'}
                     </span>
                   </div>
@@ -129,7 +129,7 @@ export default async function SearchPage({
 
         {products.length === 0 && posts.length === 0 && (
           <div className="text-center py-24 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-            <p className="text-slate-400 font-black uppercase tracking-widest mb-6">
+            <p className="text-slate-600 font-black uppercase tracking-widest mb-6">
               No matches found.
             </p>
             <Link
