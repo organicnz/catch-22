@@ -86,6 +86,9 @@ test('shell paints instantly: home → search results', async ({ page }) => {
       await search.press('Enter');
       await navigation;
       await shellAssertions(page);
+      // The search page's OWN shell, not just the shared chrome: the heading is
+      // static while results stream, so it must be there before they resolve.
+      await expect(page.getByRole('heading', { name: 'Search Results' })).toBeVisible();
     },
     { baseURL: 'http://localhost:3100' }
   );

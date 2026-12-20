@@ -104,6 +104,13 @@ const nextConfig: NextConfig = {
     // agent to change dependencies outside the user's scope — security upgrades
     // are tracked explicitly via Dependabot and AGENTS.md itself.
     agentUpgrade: false,
+    // `instant()` from @next/playwright only holds navigations open when the
+    // testing API is compiled in. next dev enables it by default; a production
+    // build (which is what the e2e suite serves via `next start`) does not,
+    // unless it is opted in here. Without it the instant tests pass on timing
+    // instead of structure. Gated to the e2e environment — the Next docs say
+    // this must not ship to a live site.
+    ...(process.env.E2E_INSTANT_TESTING === '1' ? { exposeTestingApiInProductionBuild: true } : {}),
   },
 };
 

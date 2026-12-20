@@ -74,9 +74,15 @@ For Playwright locally, name the read-only specs — a bare `bunx playwright tes
 `contact.spec.ts`, which writes to the **production** `contact_submissions` table:
 
 ```sh
+# build with the instant-navigation testing API compiled in (e2e only — never in prod)
+E2E_INSTANT_TESTING=1 bun run build
 bunx playwright test e2e/a11y.spec.ts e2e/instant.spec.ts e2e/link-integrity.spec.ts \
   e2e/header-clearance.spec.ts e2e/bank-transfer.spec.ts
 ```
+
+`E2E_INSTANT_TESTING=1` is what lets `instant()` hold navigations open: without it a production
+build serves dynamic data whenever it is ready, so the instant tests pass on timing rather than on
+route structure. A normal `bun run build` omits the flag; CI sets it only in `e2e.yml`.
 
 ---
 

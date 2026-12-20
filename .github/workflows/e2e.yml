@@ -73,6 +73,10 @@ jobs:
           echo "✅ Public environment configured"
 
       - name: Production build
+        # Compiles in the instant-navigation testing API for this run only; see
+        # experimental.exposeTestingApiInProductionBuild in next.config.ts.
+        env:
+          E2E_INSTANT_TESTING: '1'
         run: bun run build
 
       - name: Install Playwright browser

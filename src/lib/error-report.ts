@@ -53,13 +53,18 @@ export function reportClientError(error: unknown, extras: Partial<ErrorReportInp
     const message =
       error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error';
 
-    const payload: ErrorReportInput = {
-      // The server schema trims the message; mirror that here so the bounds
-      // check matches what would have been accepted.
-      message: message.trim(),
+    const merged = {
       stack: error instanceof Error ? error.stack : undefined,
       path: typeof window !== 'undefined' ? window.location.pathname : undefined,
       ...extras,
+    };
+
+    // The server schema trims the message; apply the same trim *after* extras
+    // so an override is normalised the same way (previously the spread replaced
+    // the trimmed value and the bounds check measured it untrimmed).
+    const payload: ErrorReportInput = {
+      ...merged,
+      message: (merged.message ?? message).trim(),
     };
 
     if (!isValidReport(payload)) return;

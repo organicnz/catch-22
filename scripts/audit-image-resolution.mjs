@@ -39,8 +39,17 @@ const CART_KEY = 'catch-22-cart';
 // key, exactly what the browser uses) and seed it.
 async function firstProductImage() {
   try {
-    const env = readFileSync('.env.local', 'utf8');
-    const pick = (key) => env.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1]?.trim();
+    // Ambient configuration first (CI exports these), then .env.local for a
+    // developer checkout — same order the Playwright config uses.
+    const local = (() => {
+      try {
+        return readFileSync('.env.local', 'utf8');
+      } catch {
+        return '';
+      }
+    })();
+    const pick = (key) =>
+      process.env[key]?.trim() || local.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1]?.trim();
     const url = pick('NEXT_PUBLIC_SUPABASE_URL');
     const key = pick('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
     if (!url || !key) return null;
@@ -56,6 +65,14 @@ async function firstProductImage() {
 }
 
 const seededImage = await firstProductImage();
+if (!seededImage) {
+  // Without an image the cart/wishlist rows render "No Image" and drop out of
+  // the audit silently — say so instead of reporting a clean run.
+  console.warn(
+    'WARN: no product image could be fetched (missing NEXT_PUBLIC_SUPABASE_*?) — cart and wishlist thumbnails will not be measured.'
+  );
+}
+
 const seed = JSON.stringify({
   state: {
     items: [
@@ -72,6 +89,26 @@ const seed = JSON.stringify({
   version: 0,
 });
 
+// The wishlist page reads its own zustand store; without seeding it, /wishlist
+// renders an empty state and has no images to measure.
+const WISHLIST_KEY = 'wishlist-storage';
+const wishlistSeed = JSON.stringify({
+  state: {
+    items: seededImage
+      ? [
+          {
+            id: 16,
+            name: 'Braid Test Line',
+            slug: 'e2e-16',
+            price: 25,
+            image_url: seededImage,
+          },
+        ]
+      : [],
+  },
+  version: 0,
+});
+
 const browser = await chromium.launch();
 const rows = [];
 
@@ -84,8 +121,11 @@ for (const vp of VIEWPORTS) {
       deviceScaleFactor: 1,
     });
     await page.addInitScript(
-      ({ key, value }) => window.localStorage.setItem(key, value),
-      { key: CART_KEY, value: seed }
+      ({ cartKey, cartValue, wishKey, wishValue }) => {
+        window.localStorage.setItem(cartKey, cartValue);
+        window.localStorage.setItem(wishKey, wishValue);
+      },
+      { cartKey: CART_KEY, cartValue: seed, wishKey: WISHLIST_KEY, wishValue: wishlistSeed }
     );
     await page.goto(BASE + route, { waitUntil: 'load' });
     // Lazy images below the fold are not loaded until scrolled near — without
