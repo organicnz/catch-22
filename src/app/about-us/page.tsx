@@ -19,7 +19,7 @@ export default function AboutPage() {
           src="/about-hero.webp"
           alt="Fishing in New Zealand"
           fill
-          sizes="(max-width: 768px) 100vw, 50vw"
+          sizes="100vw"
           className="object-cover"
           priority
         />

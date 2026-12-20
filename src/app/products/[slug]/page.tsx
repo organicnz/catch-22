@@ -195,7 +195,7 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
                         src={getStorageUrl(url)}
                         alt={`${product.name} gallery image`}
                         fill
-                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        sizes="(max-width: 1024px) 25vw, 13vw"
                         className="object-cover"
                       />
                     </div>
