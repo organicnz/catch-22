@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock3, MapPin, Package, Truck } from 'lucide-react';
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Stripe from 'stripe';
@@ -17,8 +18,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Request-time receipt lookup — nothing here is prerenderable.
-export const instant = false;
+// The receipt lookup is request-time (searchParams.session_id + Stripe API), but
+// the shell is static: the page commits immediately and the receipt streams in
+// behind Suspense. `unstable_samples` declares what the route reads so
+// build-time instant validation can render it with the param absent.
+export const instant = {
+  unstable_samples: [{ searchParams: { session_id: null } }],
+};
 
 type OrderSummary = {
   id: number;
@@ -71,11 +77,23 @@ function deliveryLabel(shippingCents: number): string | null {
   return rate?.displayEstimate ?? null;
 }
 
-export default async function SuccessPage({
+export default function SuccessPage({
   searchParams,
 }: {
   searchParams: Promise<{ session_id?: string }>;
 }) {
+  return (
+    <Suspense fallback={<ReceiptSkeleton />}>
+      <ReceiptBody searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/**
+ * The dynamic half: awaits the checkout session id and calls Stripe. Kept behind
+ * Suspense so the shell paints before the lookup resolves.
+ */
+async function ReceiptBody({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { session_id: sessionId } = await searchParams;
   const receipt = sessionId ? await loadReceipt(sessionId) : null;
 
@@ -352,6 +370,25 @@ export default async function SuccessPage({
             Contact us
           </Link>
         </p>
+      </div>
+    </div>
+  );
+}
+
+function ReceiptSkeleton() {
+  return (
+    <div className="min-h-[80vh] bg-white pt-(--header-h) pb-16" aria-busy="true">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-10">
+          <div className="mx-auto mb-6 h-4 w-40 rounded bg-slate-100" />
+          <div className="mx-auto h-10 w-72 max-w-[70%] rounded bg-slate-100" />
+          <div className="mx-auto mt-4 h-1.5 w-24 bg-primary" />
+        </div>
+        <div className="space-y-4">
+          <div className="h-32 rounded-3xl bg-slate-100" />
+          <div className="h-24 rounded-3xl bg-slate-100" />
+          <div className="h-24 rounded-3xl bg-slate-100" />
+        </div>
       </div>
     </div>
   );
