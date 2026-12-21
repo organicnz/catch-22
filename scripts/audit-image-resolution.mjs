@@ -151,6 +151,17 @@ for (const vp of VIEWPORTS) {
         .map((img) => {
           const rect = img.getBoundingClientRect();
           const style = getComputedStyle(img);
+          // `naturalWidth` is density-corrected for srcset images: a 640w
+          // candidate served into a 320px slot reports naturalWidth 320. The
+          // real bitmap width for next/image is the `w` query parameter; for
+          // anything else fall back to naturalWidth x DPR (we pin DPR 1).
+          let bitmapW = Math.round(img.naturalWidth * (window.devicePixelRatio || 1));
+          try {
+            const w = Number(new URL(img.currentSrc, location.href).searchParams.get('w'));
+            if (Number.isFinite(w) && w > 0) bitmapW = w;
+          } catch {
+            /* keep the fallback */
+          }
           return {
             src: img.currentSrc.split('/').pop()?.split('?')[0] ?? '',
             sizes: img.getAttribute('sizes') ?? '',
@@ -159,6 +170,7 @@ for (const vp of VIEWPORTS) {
             rectH: Math.round(rect.height),
             natW: img.naturalWidth,
             natH: img.naturalHeight,
+            bitmapW,
           };
         })
     );
@@ -174,14 +186,14 @@ for (const vp of VIEWPORTS) {
         d.objectFit === 'contain'
           ? Math.min(d.rectW, Math.round(d.rectH * sourceAspect))
           : Math.max(d.rectW, Math.round(d.rectH * sourceAspect));
-      const deficit = requiredW - d.natW;
+      const deficit = requiredW - d.bitmapW;
       rows.push({
         viewport: vp.name,
         route,
         file: d.src.slice(0, 28),
         sizes: d.sizes,
         rect: `${d.rectW}x${d.rectH}`,
-        candidate: `${d.natW}x${d.natH}`,
+        candidate: `${d.bitmapW}w`,
         requiredW,
         verdict: deficit > 0 ? `UNDER by ${deficit}px` : 'ok',
         aspect: containerAspect > sourceAspect ? 'container-wider' : 'source-wider',

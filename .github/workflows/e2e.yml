@@ -83,14 +83,16 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       - name: Run read-only suites
+        # No --reporter override: playwright.config.ts already selects the
+        # github + html reporters in CI, and the html one is what the artifact
+        # step below uploads.
         run: |
           bunx playwright test \
             e2e/a11y.spec.ts \
             e2e/instant.spec.ts \
             e2e/link-integrity.spec.ts \
             e2e/header-clearance.spec.ts \
-            e2e/bank-transfer.spec.ts \
-            --reporter=github
+            e2e/bank-transfer.spec.ts
 
       - name: Upload report on failure
         if: failure()
