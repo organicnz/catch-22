@@ -56,6 +56,10 @@ export async function generateMetadata({
   };
 }
 
+export const instant = {
+  unstable_samples: [{ params: { slug: 'silicon-soft-baits-x-5' } }],
+};
+
 export default function ProductDetails({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <Suspense fallback={<ProductSkeleton />}>
@@ -168,6 +172,7 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
                   src={getStorageUrl(product.image_url)}
                   alt={product.name}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-contain"
                   priority
                 />
@@ -194,6 +199,7 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
                         src={getStorageUrl(url)}
                         alt={`${product.name} gallery image`}
                         fill
+                        sizes="(max-width: 1024px) 25vw, 13vw"
                         className="object-cover"
                       />
                     </div>
@@ -205,7 +211,7 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
           <div className="mt-10 px-4 sm:px-0 sm:mt-16 lg:mt-0 flex flex-col">
             <div className="mb-6">
               <nav className="flex mb-4" aria-label="Breadcrumb">
-                <ol className="flex items-center space-x-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+                <ol className="flex items-center space-x-2 text-xs font-bold uppercase tracking-widest text-slate-600">
                   <li>
                     <Link href="/products" className="hover:text-primary-ink transition-colors">
                       Gear
@@ -228,13 +234,13 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
                   {product.sale_price &&
                     product.regular_price &&
                     (product.regular_price as number) > product.price && (
-                      <p className="text-lg font-bold text-slate-400 line-through decoration-primary/40 decoration-2">
+                      <p className="text-lg font-bold text-slate-500 line-through decoration-primary/40 decoration-2">
                         ${(product.regular_price as number).toFixed(2)}
                       </p>
                     )}
                 </div>
                 {product.stock_status === 'instock' ? (
-                  <span className="bg-emerald-50 text-emerald-600 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter border border-emerald-100">
+                  <span className="bg-emerald-50 text-emerald-700 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter border border-emerald-100">
                     In Stock
                   </span>
                 ) : (
@@ -334,7 +340,7 @@ async function ProductDetailsBody({ params }: { params: Promise<{ slug: string }
               <PaymentMethodStrip showBankAndEftpos={true} className="justify-center" />
               <NZCheckoutConfidence variant="compact" className="mt-1" />
               <div className="flex flex-col items-center gap-1 mt-1 text-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
                   All prices in NZD ($) incl. GST &middot; No card surcharges
                 </p>
                 <NZPaymentOptionsGuide triggerVariant="link" className="text-[10px]" />

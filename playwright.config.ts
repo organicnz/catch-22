@@ -32,6 +32,9 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       env: {
+        // Routes must be built with this too (E2E_INSTANT_TESTING=1 bun run build)
+        // so `instant()` can hold navigations open — see next.config.ts.
+        E2E_INSTANT_TESTING: '1',
         // Route contact notifications at the controllable mock so e2e can
         // assert real delivery-status UI without sending actual email.
         CONTACT_FUNCTION_URL: `http://127.0.0.1:${MOCK_PORT}/notify-contact`,
