@@ -1,11 +1,10 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { STRIPE_API_VERSION } from '@/config/stripe';
 import { env } from '@/lib/env';
 import { buildOrderItems } from '@/lib/stripe-order-items';
 import { createAdminClient } from '@/lib/supabase-server';
-
-const STRIPE_API_VERSION = '2026-08-26.dahlia' as const;
 
 function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {

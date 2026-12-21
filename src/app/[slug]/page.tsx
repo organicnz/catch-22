@@ -39,6 +39,10 @@ export async function generateMetadata({
   };
 }
 
+export const instant = {
+  unstable_samples: [{ params: { slug: 'terms-and-conditions' } }],
+};
+
 export default function ContentPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <Suspense fallback={<ContentSkeleton />}>

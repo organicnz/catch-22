@@ -2,8 +2,7 @@
 
 import { CheckCircle2, Loader2, Package, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClearCartOnMount } from '@/components/checkout/ClearCartOnMount';
 
 type CaptureState =
@@ -11,19 +10,33 @@ type CaptureState =
   | { phase: 'success'; reference: string; orderId: number }
   | { phase: 'error'; message: string };
 
+export type PayPalReturnProps = {
+  /** PayPal order id — arrives as `token` on the return URL. */
+  paypalOrderId?: string;
+  promoCode?: string;
+  shippingMethodId?: string;
+  userId?: string;
+};
+
 /**
  * PayPal redirects here after the customer approves the payment.
  * We POST to our capture API route to finalise the payment and create
  * the Supabase order, then show the result.
+ *
+ * The return URL's query string is resolved by the server page and passed in as
+ * props: reading it with `useSearchParams()` here would make this client
+ * component block the route's prerender.
  */
-function PayPalReturnInner() {
-  const params = useSearchParams();
+function PayPalReturnInner({
+  paypalOrderId,
+  promoCode,
+  shippingMethodId,
+  userId,
+}: PayPalReturnProps) {
   const [state, setState] = useState<CaptureState>({ phase: 'capturing' });
   const capturedRef = useRef(false);
 
   const capture = useCallback(async () => {
-    // PayPal appends `token` (the order ID) and `PayerID` to the return URL.
-    const paypalOrderId = params.get('token');
     if (!paypalOrderId) {
       setState({ phase: 'error', message: 'Missing PayPal order reference.' });
       return;
@@ -35,9 +48,9 @@ function PayPalReturnInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           paypalOrderId,
-          promoCode: params.get('promo') ?? undefined,
-          shippingMethodId: params.get('shipping') ?? undefined,
-          userId: params.get('userId') ?? undefined,
+          promoCode,
+          shippingMethodId,
+          userId,
         }),
       });
 
@@ -59,7 +72,7 @@ function PayPalReturnInner() {
         message: 'Could not finalise your PayPal payment. Please contact us.',
       });
     }
-  }, [params]);
+  }, [paypalOrderId, promoCode, shippingMethodId, userId]);
 
   useEffect(() => {
     if (capturedRef.current) return;
@@ -190,16 +203,6 @@ function PayPalReturnInner() {
   );
 }
 
-export default function PayPalReturn() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-[70vh] flex items-center justify-center bg-white pt-(--header-h)">
-          <Loader2 size={32} className="animate-spin text-slate-300" />
-        </div>
-      }
-    >
-      <PayPalReturnInner />
-    </Suspense>
-  );
+export default function PayPalReturn(props: PayPalReturnProps) {
+  return <PayPalReturnInner {...props} />;
 }

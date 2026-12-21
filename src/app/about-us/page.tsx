@@ -19,6 +19,7 @@ export default function AboutPage() {
           src="/about-hero.webp"
           alt="Fishing in New Zealand"
           fill
+          sizes="100vw"
           className="object-cover"
           priority
         />
@@ -46,7 +47,13 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="flex-1 w-full h-80 relative rounded-3xl overflow-hidden shadow-2xl border border-slate-100">
-              <Image src="/team.webp" alt="Catch-22 Team" fill className="object-cover" />
+              <Image
+                src="/team.webp"
+                alt="Catch-22 Team"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
             </div>
           </section>
 
@@ -70,6 +77,7 @@ export default function AboutPage() {
                 src={getStorageUrl('site/thunder-charter.jpg')}
                 alt="Thunder Charter"
                 fill
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover"
               />
             </div>

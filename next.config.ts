@@ -97,6 +97,26 @@ const nextConfig: NextConfig = {
     ],
   },
   turbopack: {},
+  experimental: {
+    // Next.js otherwise writes "upgrade reminder" instructions into AGENTS.md on
+    // every dev/build run (its default is 'security'). Committed agent guidance
+    // must not carry instructions injected by a tool that could later tell an
+    // agent to change dependencies outside the user's scope — security upgrades
+    // are tracked explicitly via Dependabot and AGENTS.md itself.
+    agentUpgrade: false,
+    // Build-time instant-navigation validation: a route that reads URL data it
+    // has not declared (searchParams/params) fails the build instead of surfacing
+    // only at runtime. Routes declare what they read via `export const instant =
+    // { unstable_samples: [...] }` — see the pages that use searchParams.
+    instantInsights: { validationLevel: 'experimental-error' },
+    // `instant()` from @next/playwright only holds navigations open when the
+    // testing API is compiled in. next dev enables it by default; a production
+    // build (which is what the e2e suite serves via `next start`) does not,
+    // unless it is opted in here. Without it the instant tests pass on timing
+    // instead of structure. Gated to the e2e environment — the Next docs say
+    // this must not ship to a live site.
+    ...(process.env.E2E_INSTANT_TESTING === '1' ? { exposeTestingApiInProductionBuild: true } : {}),
+  },
 };
 
 export default nextConfig;
