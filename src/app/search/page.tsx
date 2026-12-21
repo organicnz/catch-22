@@ -25,6 +25,10 @@ import { Suspense } from 'react';
  * results depend on the query, so they stream in behind Suspense. Reading
  * `searchParams` in the page itself would block the whole route's prerender.
  */
+export const instant = {
+  unstable_samples: [{ searchParams: { q: null } }],
+};
+
 export default function SearchPage({
   searchParams,
 }: {

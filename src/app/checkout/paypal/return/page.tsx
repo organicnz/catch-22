@@ -29,6 +29,10 @@ function first(value: string | string[] | undefined): string | undefined {
  * Suspense boundary: the shell (spinner) commits immediately and the capture
  * UI streams in once the query string is known.
  */
+export const instant = {
+  unstable_samples: [{ searchParams: { token: null, promo: null, shipping: null, userId: null } }],
+};
+
 export default function PayPalReturnPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<CaptureSkeleton />}>

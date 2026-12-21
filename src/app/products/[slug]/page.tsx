@@ -56,6 +56,10 @@ export async function generateMetadata({
   };
 }
 
+export const instant = {
+  unstable_samples: [{ params: { slug: 'silicon-soft-baits-x-5' } }],
+};
+
 export default function ProductDetails({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <Suspense fallback={<ProductSkeleton />}>

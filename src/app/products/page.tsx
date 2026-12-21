@@ -109,6 +109,10 @@ function isPrerenderRejection(error: unknown): boolean {
   return /prerender/i.test(errorMessage(error));
 }
 
+export const instant = {
+  unstable_samples: [{ searchParams: { category: null } }],
+};
+
 export default function ProductsPage({
   searchParams,
 }: {
